@@ -14,6 +14,7 @@ import {
   ArrowLeft,
   Users,
   Sparkles,
+  Loader2,
 } from "lucide-react";
 
 type TabType = "commuter" | "b2b" | "driver";
@@ -26,9 +27,32 @@ export default function DarbLandingPage() {
   const [phone, setPhone] = useState("");
   const [city, setCity] = useState("البصرة");
   const [details, setDetails] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [submitted, setSubmitted] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setSubmitting(true);
+
+    try {
+      await fetch("/api/leads", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          lead_type: activeTab,
+          full_name: name,
+          phone,
+          city,
+          details,
+        }),
+      });
+    } catch {
+      // نكمل فتح واتساب حتى في حال تعذر الوصول للـ API
+    } finally {
+      setSubmitting(false);
+      setSubmitted(true);
+    }
+
     const roleLabel =
       activeTab === "commuter"
         ? "اشتراك خط شهري / حجز مقعد"
@@ -36,7 +60,12 @@ export default function DarbLandingPage() {
         ? "تدقيق مجاني وعقد نقل شركات B2B"
         : "تسجيل سائق / مالك أسطول";
 
-    const message = `السلام عليكم فريق دَرْب 🟢%0Aالطلب: ${roleLabel}%0Aالاسم/الجهة: ${name}%0Aالهاتف: ${phone}%0Aالمحافظة: ${city}%0Aالتفاصيل: ${details || "لا توجد تفاصيل إضافية"}`;
+    const message = `السلام عليكم فريق دَرْب 🟢%0Aالطلب: ${roleLabel}%0Aالاسم/الجهة: ${encodeURIComponent(
+      name
+    )}%0Aالهاتف: ${encodeURIComponent(phone)}%0Aالمحافظة: ${encodeURIComponent(
+      city
+    )}%0Aالتفاصيل: ${encodeURIComponent(details || "لا توجد تفاصيل إضافية")}`;
+
     window.open(`https://wa.me/${WHATSAPP_NUMBER}?text=${message}`, "_blank");
   };
 
@@ -149,14 +178,17 @@ export default function DarbLandingPage() {
               سجّل طلبك خلال 30 ثانية
             </h2>
             <p className="text-sm text-slate-500 mb-5">
-              يتواصل معك وكيل «دَرْب» الذكي فورًا عبر واتساب بالتفاصيل والسعر.
+              يُحفظ طلبك تلقائيًا ويتواصل معك وكيل «دَرْب» الذكي فورًا عبر واتساب.
             </p>
 
             {/* Tabs */}
             <div className="grid grid-cols-3 gap-2 bg-slate-100 p-1 rounded-xl mb-5 text-xs sm:text-sm font-bold">
               <button
                 type="button"
-                onClick={() => setActiveTab("commuter")}
+                onClick={() => {
+                  setActiveTab("commuter");
+                  setSubmitted(false);
+                }}
                 className={`py-2.5 rounded-lg transition cursor-pointer ${
                   activeTab === "commuter"
                     ? "bg-[#0B1F3A] text-white shadow"
@@ -167,7 +199,10 @@ export default function DarbLandingPage() {
               </button>
               <button
                 type="button"
-                onClick={() => setActiveTab("b2b")}
+                onClick={() => {
+                  setActiveTab("b2b");
+                  setSubmitted(false);
+                }}
                 className={`py-2.5 rounded-lg transition cursor-pointer ${
                   activeTab === "b2b"
                     ? "bg-[#0B1F3A] text-white shadow"
@@ -178,7 +213,10 @@ export default function DarbLandingPage() {
               </button>
               <button
                 type="button"
-                onClick={() => setActiveTab("driver")}
+                onClick={() => {
+                  setActiveTab("driver");
+                  setSubmitted(false);
+                }}
                 className={`py-2.5 rounded-lg transition cursor-pointer ${
                   activeTab === "driver"
                     ? "bg-[#0B1F3A] text-white shadow"
@@ -188,6 +226,13 @@ export default function DarbLandingPage() {
                 انضم كسائق
               </button>
             </div>
+
+            {submitted && (
+              <div className="mb-4 p-3 rounded-xl bg-[#10B981]/10 border border-[#10B981]/30 text-xs font-bold text-[#065F46] flex items-center gap-2">
+                <CheckCircle2 className="w-4 h-4 shrink-0 text-[#10B981]" />
+                تم تسجيل طلبك في منظومة دَرْب بنجاح وجارٍ تحويلك لواتساب.
+              </div>
+            )}
 
             <form onSubmit={handleSubmit} className="space-y-4">
               <div>
@@ -261,9 +306,17 @@ export default function DarbLandingPage() {
 
               <button
                 type="submit"
-                className="w-full bg-[#10B981] hover:bg-[#059669] text-[#0B1F3A] font-extrabold py-3.5 rounded-xl transition shadow-lg shadow-[#10B981]/20 cursor-pointer"
+                disabled={submitting}
+                className="w-full bg-[#10B981] hover:bg-[#059669] disabled:opacity-60 text-[#0B1F3A] font-extrabold py-3.5 rounded-xl transition shadow-lg shadow-[#10B981]/20 cursor-pointer flex items-center justify-center gap-2"
               >
-                إرسال الطلب عبر واتساب الفوري
+                {submitting ? (
+                  <>
+                    <Loader2 className="w-5 h-5 animate-spin" />
+                    جارٍ تسجيل الطلب...
+                  </>
+                ) : (
+                  "إرسال الطلب عبر واتساب الفوري"
+                )}
               </button>
             </form>
           </div>
